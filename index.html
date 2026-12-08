@@ -38,6 +38,7 @@
   .samplebar button { padding:4px 12px; border:1px solid #bbb; border-radius:5px;
                       background:#fff; font-size:12px; cursor:pointer; }
   .samplebar button.cur { background:#444; color:#fff; border-color:#444; }
+  #featured { flex-wrap:wrap; margin:4px 0 12px; }
   .box { border:2px solid; border-radius:8px; padding:12px 16px; margin-bottom:12px;
          font-size:14px; }
   .box .hd { font-size:11px; font-weight:700; text-transform:uppercase;
@@ -79,12 +80,13 @@
 <h1>Activity Chain Generator</h1>
 <p class="tagline">Pick a synthetic demographic profile to see a <b>persona</b>, a <b>reasoning trace</b> and an <b>activity chain covering 24 hours</b> in this precomputed gallery. The Arm B student, Qwen3.5-2B with a QLoRA adapter per region, generates all 3 from demographics alone for Minneapolis-Saint Paul, England, the Netherlands and Greater Melbourne.</p>
 
-<div class="note"><b>What you are seeing.</b> Profiles are synthetic, from a curated grid of gender, age band and employment status, plus home region for England. Remaining survey prompt fields, education, car licence, occupation and student status where available, are drawn from the training split conditional distribution within each cell, using only combinations shared by at least 5 training respondents. No real respondent record or observed day appears. Outputs are real, unedited generations precomputed on the lab GPU. Generations with invalid schemas are dropped; nothing else is filtered or cherry-picked.</div>
+<div class="note"><b>What you are seeing.</b> Profiles are synthetic, from a curated grid of gender, age band and employment status, plus home region for England. Remaining survey prompt fields, education, car licence, occupation and student status where available, are drawn from the training split conditional distribution within each cell, using only combinations shared by at least 5 training respondents. No real respondent record or observed day appears. Outputs are real, unedited generations precomputed on the lab GPU. Generations with invalid schemas are dropped; nothing else is filtered. The <b>Featured</b> buttons are the exception: we hand-picked a few samples per region with varied, multi-stop days to show first. Every other profile and sample is unfiltered.</div>
 
-<div class="note" style="background:#e8f1fb;border-color:#9dc1e4;color:#2a527a"><b>Live version:</b> The <a href="live.html">live page</a> still runs the June 2026 build with the earlier Qwen2.5-1.5B students for Minneapolis-St. Paul and Seoul in the browser via WebGPU. The Qwen3.5-2B students are not yet compiled for the browser.</div>
+<div class="note" style="background:#e8f1fb;border-color:#9dc1e4;color:#2a527a"><b>Live version:</b> The <a href="live.html">live page</a> runs the same Qwen3.5-2B Arm B student for Minneapolis-St. Paul in your browser via WebGPU (4-bit, nothing uploaded). The other 3 regions are in this gallery only.</div>
 
 <div class="tabs" id="tabs"></div>
 <div class="meta" id="meta"></div>
+<div class="samplebar" id="featured"></div>
 <div class="controls" id="controls"></div>
 
 <div id="result" style="display:none">
@@ -113,7 +115,7 @@
 <div class="about">
 <p>The Qwen3.5-27B teacher reads the demographics of a survey respondent together with their observed day and <i>abduces</i> the latent persona that explains it, writing a reasoning trace in a forward style. The Qwen3.5-2B student, with a QLoRA adapter per region, is trained to reproduce the persona, reasoning and activity chain from demographics alone. The student is self-hosted at deployment, with no teacher or metered API in the loop. This makes an auditable generator at population scale practical for public-sector planning.</p>
 <p>The 4 regions and surveys are Minneapolis-Saint Paul, Metropolitan Council Travel Behavior Inventory 2023; England, National Travel Survey 2023; the Netherlands, ODiN 2023; and Greater Melbourne, VISTA 2023-24. Synthetic profiles combine the curated grid with conditional draws from the training split; 3 samples per profile use decoding seeds 42 to 44. The student is compared with classical and neural baselines in all 4 regions using a realism battery for day structure with 3 groups: per-person slot recovery, population-level distributional calibration and behavioural plausibility. The paper reports the results.</p>
-<p>Decoding uses temperature 0.8 and top-p 0.92. Project links: <a href="https://choi-seongjin.umn.edu/">UMN Choi Lab</a> and <a href="https://github.com/UMN-Choi-Lab">github.com/UMN-Choi-Lab</a>. The <a href="live.html">live browser demo</a> remains the June 2026 build.</p>
+<p>Decoding uses temperature 0.8 and top-p 0.92. Project links: <a href="https://choi-seongjin.umn.edu/">UMN Choi Lab</a> and <a href="https://github.com/UMN-Choi-Lab">github.com/UMN-Choi-Lab</a>. The <a href="live.html">live browser demo</a> runs the Qwen3.5-2B Minneapolis-St. Paul student.</p>
 </div>
 
 <footer>UMN Choi Lab · Seongjin Choi · Surveys: Metropolitan Council Travel Behavior Inventory 2023, National Travel Survey 2023, ODiN 2023, VISTA 2023-24 (microdata never published) · Outputs are synthetic and for research illustration only.</footer>
@@ -137,6 +139,30 @@ const fieldLabel = f => f.replace(/\s*\(.*\)$/, "").replace(/^./, c => c.toUpper
 const clock = m => { const c = (180 + ((m % 1440) + 1440)) % 1440;
   return String(Math.floor(c/60)).padStart(2,"0") + ":" + String(c%60).padStart(2,"0"); };
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// Hand-picked first views: varied, multi-stop days whose persona matches the chain (keyed by demo values, not index)
+const FEATURED = {
+  msp: [
+    { label: "Student parent", demo: ["Female", "35 to 44", "Not employed", "Full-time student", "Vocational/technical training"], sample: 1 },
+    { label: "Walk + bus commuter", demo: ["Male", "25 to 34", "Employed full-time", "Not a student", "Bachelor's degree"], sample: 1 },
+    { label: "Hybrid professional", demo: ["Male", "55 to 64", "Employed full-time", "Not a student", "Graduate/post-graduate degree"], sample: 2 },
+  ],
+  england: [
+    { label: "Caregiving dad", demo: ["Male", "40-49", "Part-time work", "Full car licence", "Yorkshire and the Humber"], sample: 1 },
+    { label: "School-run worker", demo: ["Female", "40-49", "Part-time work", "Full car licence", "East Midlands"], sample: 0 },
+    { label: "No licence, passenger", demo: ["Female", "40-49", "Full-time work", "None / other", "South West"], sample: 2 },
+  ],
+  netherlands: [
+    { label: "Bike commuter", demo: ["Female", "50-54", "Working 30+ hrs/week", "Yes", "No", "Higher / university"], sample: 0 },
+    { label: "Car-free parent", demo: ["Female", "30-34", "Homemaker", "No", "No", "Higher / university"], sample: 0 },
+    { label: "Bike local, car far", demo: ["Female", "40-44", "Homemaker", "Yes", "No", "Higher / university"], sample: 2 },
+  ],
+  melbourne: [
+    { label: "Suburbs to CBD", demo: ["Female", "50->54", "Part-time Work", "Clerical and Administrative Workers", "Full Licence", "No Study"], sample: 1 },
+    { label: "CBD manager", demo: ["Female", "35->39", "Full-time Work", "Managers", "Full Licence", "No Study"], sample: 0 },
+    { label: "Walkable inner north", demo: ["Female", "25->29", "Full-time Work", "Professionals", "Full Licence", "No Study"], sample: 2 },
+  ],
+};
 
 let DATA = {}, region = "msp", sel = {}, profile = null, sampleIdx = 0;
 
@@ -165,7 +191,31 @@ async function pickRegion(r) {
   if (region !== r) return;   // the visitor moved on while this asset loaded
   ld.style.display = d ? "none" : "block";
   if (!d) ld.textContent = "No samples for this region.";
-  renderTabs(); renderMeta(); renderControls(); autoPick();
+  renderTabs(); renderMeta();
+  if (!showFeatured(0)) { renderControls(); autoPick(); }
+}
+// select a featured case; false if it is missing from this region's data
+function showFeatured(i) {
+  const d = DATA[region], f = (FEATURED[region] || [])[i];
+  if (!d || !f) return false;
+  const cand = { ...sel }; d.fields.forEach((k, j) => cand[k] = f.demo[j]);
+  const p = d.profiles.find(q => d.fields.every(k => q.demo[k] === cand[k]));
+  if (!p || !p.samples[f.sample]) return false;
+  sel = cand; renderControls(); profile = p; sampleIdx = f.sample; renderResult();
+  return true;
+}
+function renderFeatured() {
+  const el = document.getElementById("featured"); el.innerHTML = "";
+  const d = DATA[region], fs = FEATURED[region] || [];
+  if (!d || !fs.length) return;
+  el.innerHTML = "<span>Featured:</span>";
+  fs.forEach((f, i) => {
+    const on = profile && sampleIdx === f.sample && d.fields.every((k, j) => profile.demo[k] === f.demo[j]);
+    const b = document.createElement("button");
+    b.textContent = f.label; b.className = on ? "cur" : "";
+    b.onclick = () => showFeatured(i);
+    el.appendChild(b);
+  });
 }
 function renderMeta() {
   const d = DATA[region], el = document.getElementById("meta");
@@ -206,6 +256,7 @@ function autoPick() {
   const m = matching(null); profile = m[0] || null; sampleIdx = 0; renderResult();
 }
 function renderResult() {
+  renderFeatured();
   const box = document.getElementById("result");
   if (!profile) { box.style.display = "none"; return; }
   box.style.display = "block";
