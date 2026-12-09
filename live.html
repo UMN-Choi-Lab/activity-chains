@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Activity Chain Generator — live in-browser demo (WebGPU)</title>
+<title>Activity Chain Generator (PaRD-Act) — live in-browser demo (WebGPU)</title>
 <meta name="description" content="Generate 24-hour activity chains live in your browser. A 2B language model distilled from large-model reasoning over real travel surveys runs entirely on your GPU via WebLLM — no server, nothing uploaded.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="puma_msp.js"></script>
@@ -94,10 +94,10 @@
 <p class="tagline">The same Qwen3.5-2B distilled student as the
 <a href="./">gallery</a>, running <b>entirely in your browser</b> on your GPU
 (<a href="https://github.com/mlc-ai/web-llm">WebLLM</a>, WebGPU, 4-bit). Pick demographics,
-generate a fresh <b>persona</b>, <b>reasoning trace</b>, and <b>24-hour activity chain</b> —
+generate a fresh <b>persona</b>, <b>rationale</b>, and <b>24-hour activity chain</b> —
 no server, nothing you do here leaves your machine.</p>
 
-<div class="note" id="live-note-trc" style="background:#e8f1fb;border-color:#9dc1e4;color:#2a527a"><b>October 2026 build.</b> This page runs the Qwen3.5-2B Arm B student for Minneapolis-St. Paul in the browser via WebGPU, the same model as <a href="./">the gallery</a>. The other 3 regions are in the gallery only.</div>
+<div class="note" id="live-note-trc" style="background:#e8f1fb;border-color:#9dc1e4;color:#2a527a"><b>October 2026 build.</b> This page runs the Qwen3.5-2B Arm B student for Minneapolis–St. Paul in the browser via WebGPU, the same model as <a href="./">the gallery</a>. The other 3 regions are in the gallery only.</div>
 
 <div class="note"><b>What to expect.</b> The first load downloads ~1.1&nbsp;GB of model weights
 (cached by your browser afterwards). Outputs stream token by token and are shown unedited; a
@@ -125,7 +125,7 @@ You can still browse the <a href="./">precomputed gallery</a>, which needs no GP
     <div class="hd" id="personaHd">Generated persona (latent, inferred by the model)</div>
     <div id="personaTxt"></div></div>
   <div class="box reason" id="reasonBox" style="display:none">
-    <div class="hd">Generated reasoning (chain-of-thought)</div>
+    <div class="hd">Generated rationale</div>
     <div id="reasonTxt"></div></div>
   <div class="tl-wrap" id="chainWrap" style="display:none">
     <div class="hd" style="font-size:11px;font-weight:700;color:#C0392B;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">
@@ -237,9 +237,14 @@ function parseGen(text, placeKey) {
 // ---- UI ----
 // Off-distribution steering: the student was never trained on day-of-week, work arrangement or
 // visitors, so a hint opens the persona and the model writes the rest of it. Expect more invalid days.
+// The first four hints use the wording of the persona interventions of the paper (no car, caregiver, socializing,
+// work from home). In the paper the sentence is appended to a generated persona; here it opens the persona.
 const PRESETS = {
+  "No car": "They do not own a car and cannot drive; they rely on the bus, walking, and other non-car modes for every trip.",
+  "Caregiver": "They are the sole caregiver for two young school-age children and personally handle every school drop-off and pick-up each day.",
+  "Socializing": "They love dining out and evening social gatherings, and do so several times a week.",
+  "Work from home": "They now work entirely from home and no longer travel to any workplace.",
   "Weekend": "It is a Saturday, so this person does not go to work or school.",
-  "Remote worker": "This person works fully remotely from a home office and never commutes.",
   "Retiree": "This person is retired and has a flexible daytime schedule.",
   "Night shift": "This person works a night shift and sleeps during the day.",
   "Tourist": "This person is visiting the Twin Cities as a tourist for the day, staying at a downtown Minneapolis hotel and sightseeing across the region.",
