@@ -51,8 +51,11 @@
              padding:16px; margin-bottom:12px; }
   .tl { position:relative; height:46px; border-radius:5px; overflow:hidden;
         background:#eee; }
-  .tl .seg { position:absolute; top:0; height:100%; }
-  .tl .seg:hover { filter:brightness(1.12); }
+  .tl .seg { position:absolute; top:0; height:100%; display:flex; align-items:center; justify-content:center;
+             font-size:11px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden;
+             box-shadow:inset 1px 0 0 #fff; }
+  .tl .seg:hover { filter:brightness(1.08); }
+  table.acts .sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
   .tl-axis { position:relative; height:18px; font-size:10px; color:#999; }
   .tl-axis span { position:absolute; transform:translateX(-50%); }
   .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:#555;
@@ -109,7 +112,7 @@
 <div id="loading" style="color:#888;font-size:14px">Loading samples&hellip;</div>
 <div id="tooltip"></div>
 
-<div class="note"><b>What you are seeing.</b> Profiles are synthetic, from a curated grid of gender, age band and employment status, plus home region for England. Remaining survey prompt fields, education, car licence, occupation and student status where available, are drawn from the training split conditional distribution within each cell, using only combinations shared by at least 5 training respondents. No real respondent record or observed day appears. Outputs are real, unedited generations precomputed on the lab GPU. Generations with invalid schemas are dropped; nothing else is filtered. The <b>Featured</b> buttons are the exception: we hand-picked a few samples per region with varied, multi-stop days to show first. Every other profile and sample is unfiltered.</div>
+<div class="note" style="margin-top:28px"><b>What you are seeing.</b> Profiles are synthetic, from a curated grid of gender, age band and employment status, plus home region for England. Remaining survey prompt fields, education, car licence, occupation and student status where available, are drawn from the training split conditional distribution within each cell, using only combinations shared by at least 5 training respondents. No real respondent record or observed day appears. Outputs are real, unedited generations precomputed on the lab GPU. Generations with invalid schemas are dropped; nothing else is filtered. The <b>Featured</b> buttons are the exception: we hand-picked a few samples per region with varied, multi-stop days to show first. Every other profile and sample is unfiltered.</div>
 
 <h2>How it works</h2>
 <div class="about">
@@ -124,15 +127,23 @@
 <script>
 const REGIONS = ["msp", "england", "netherlands", "melbourne"];
 const LABEL = { msp: "Minneapolis–St. Paul", england: "England", netherlands: "Netherlands", melbourne: "Melbourne" };
+// One colour per activity category of the paper; home and travel are neutral so the out-of-home activities stand out.
 const GROUPS = [
-  ["home",   "#5B8DB8", t => t.includes("home")],
-  ["work",   "#C0392B", t => t.includes("work")],
-  ["school", "#E6A23C", t => t.includes("school") || t.includes("education") || t.includes("study") || t.includes("universit")],
-  ["travel", "#9aa0a6", () => false],
-  ["others", "#2E8B57", () => true],
+  ["home",              "#dfe4ec", t => t.includes("home")],
+  ["work",              "#e34948", t => t.includes("work")],
+  ["school",            "#2a78d6", t => t.includes("school") || t.includes("education") || t.includes("study") || t.includes("universit")],
+  ["shopping",          "#eb6834", t => t.includes("shop")],
+  ["eating out",        "#1baf7a", t => t.includes("eat")],
+  ["leisure",           "#eda100", t => t.includes("leisure")],
+  ["social",            "#e87ba4", t => t.includes("social")],
+  ["escort",            "#008300", t => t.includes("escort")],
+  ["personal business", "#6250d6", t => t.includes("personal")],
+  ["travel",            "#a9adb3", () => false],
+  ["other",             "#6f6e69", () => true],
 ];
+const INK = { home: "#52514e", leisure: "#0b0b0b" };   // label ink inside a block; white elsewhere
 const groupOf = t => { const s = (t||"").toLowerCase();
-  for (const [g,,f] of GROUPS) if (f(s)) return g; return "others"; };
+  for (const [g,,f] of GROUPS) if (f(s)) return g; return "other"; };
 const colorOf = g => GROUPS.find(x => x[0] === g)[1];
 const place = p => region === "msp" && p ? placeName(p) : p;  // MSP emits PUMA codes; other regions emit names
 const fieldLabel = f => f.replace(/\s*\(.*\)$/, "").replace(/^./, c => c.toUpperCase());
@@ -143,6 +154,7 @@ const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 // Hand-picked first views: varied, multi-stop days whose persona matches the chain (keyed by demo values, not index)
 const FEATURED = {
   msp: [
+    { label: "Self-employed professional", demo: ["Female", "35 to 44", "Self-employed", "Not a student", "Graduate/post-graduate degree"], sample: 1 },
     { label: "Student parent", demo: ["Female", "35 to 44", "Not employed", "Full-time student", "Vocational/technical training"], sample: 1 },
     { label: "Walk + bus commuter", demo: ["Male", "25 to 34", "Employed full-time", "Not a student", "Bachelor's degree"], sample: 1 },
     { label: "Hybrid professional", demo: ["Male", "55 to 64", "Employed full-time", "Not a student", "Graduate/post-graduate degree"], sample: 2 },
@@ -279,6 +291,7 @@ function renderResult() {
 function renderTimeline(acts) {
   const tl = document.getElementById("timeline"); tl.innerHTML = "";
   const tip = document.getElementById("tooltip");
+  const W = tl.clientWidth || 900;   // a block shows its name when the name fits
   const segs = [];
   acts.forEach((a, i) => {
     segs.push({ g: groupOf(a.type), a, from: a.start_min,
@@ -298,8 +311,10 @@ function renderTimeline(acts) {
   for (const sg of segs) {
     const el = document.createElement("div"); el.className = "seg";
     el.style.left = (100 * sg.from / 1440) + "%";
-    el.style.width = Math.max(0.15, 100 * (sg.to - sg.from) / 1440) + "%";
+    el.style.width = Math.max(0.3, 100 * (sg.to - sg.from) / 1440) + "%";
     el.style.background = colorOf(sg.g);
+    if (sg.g !== "travel" && W * (sg.to - sg.from) / 1440 >= sg.g.length * 6.6 + 14) {
+      el.textContent = sg.g; if (INK[sg.g]) el.style.color = INK[sg.g]; }
     el.onmousemove = ev => { tip.style.display = "block";
       tip.style.left = (ev.clientX + 12) + "px"; tip.style.top = (ev.clientY + 12) + "px";
       tip.innerHTML = `<b>${esc(sg.a.type)}</b>${sg.a.place ? " @ " + esc(place(sg.a.place)) : ""}<br>` +
@@ -324,7 +339,7 @@ function renderTimeline(acts) {
   const tb = document.getElementById("actRows"); tb.innerHTML = "";
   acts.forEach(a => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${clock(a.start_min)}</td><td>${esc(a.type)}</td><td>${esc(a.loc) || "&mdash;"}</td>` +
+    tr.innerHTML = `<td>${clock(a.start_min)}</td><td><span class="sw" style="background:${colorOf(groupOf(a.type))}"></span>${esc(a.type)}</td><td>${esc(a.loc) || "&mdash;"}</td>` +
       `<td>${esc(place(a.place)) || "&mdash;"}</td><td>${a.dur_min} min</td><td>${esc(a.mode) || "&mdash;"}</td>`;
     tb.appendChild(tr);
   });

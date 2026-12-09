@@ -173,15 +173,22 @@ const SYS = {
   msp: "You are an expert in Twin Cities (Minnesota) daily mobility patterns. Generate a realistic 24-hour trip chain (starting 03:00, ending 03:00 the next day) in JSON for the given person. The first and last activity must be home; each activity has activity_type, location_type, zone (a PUMA-level zone code), start_time_min (minutes from 03:00), duration_min (>= 5), and mode.\n\nFirst infer the person's persona and reasoning, then output the JSON trip chain. Wrap the inferred persona in <persona>...</persona>, the reasoning in <reasoning>...</reasoning>, then emit the JSON result.\n먼저 페르소나와 추론 과정을 서술한 뒤 JSON 결과를 출력하십시오.",
 };
 const PLACE_KEY = { msp: "zone" };
+// One colour per activity category of the paper; home and travel are neutral so the out-of-home activities stand out.
 const GROUPS = [
-  ["home",   "#5B8DB8", t => t.includes("home")],
-  ["work",   "#C0392B", t => t.includes("work")],
-  ["school", "#E6A23C", t => t.includes("school") || t.includes("academy") || t.includes("education")],
-  ["travel", "#9aa0a6", () => false],
-  ["others", "#2E8B57", () => true],
+  ["home",              "#dfe4ec", t => t.includes("home")],
+  ["work",              "#e34948", t => t.includes("work")],
+  ["school",            "#2a78d6", t => t.includes("school") || t.includes("academy") || t.includes("education")],
+  ["shopping",          "#eb6834", t => t.includes("shop")],
+  ["eating out",        "#1baf7a", t => t.includes("eat")],
+  ["leisure",           "#eda100", t => t.includes("leisure")],
+  ["social",            "#e87ba4", t => t.includes("social")],
+  ["escort",            "#008300", t => t.includes("escort")],
+  ["personal business", "#6250d6", t => t.includes("personal")],
+  ["travel",            "#a9adb3", () => false],
+  ["other",             "#6f6e69", () => true],
 ];
 const groupOf = t => { const s = (t||"").toLowerCase();
-  for (const [g,,f] of GROUPS) if (f(s)) return g; return "others"; };
+  for (const [g,,f] of GROUPS) if (f(s)) return g; return "other"; };
 const colorOf = g => GROUPS.find(x => x[0] === g)[1];
 const fieldLabel = f => f.replace(/\s*\(.*\)$/, "").replace(/^./, c => c.toUpperCase());
 const clock = m => { const c = (180 + ((m % 1440) + 1440)) % 1440;
